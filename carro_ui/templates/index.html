@@ -1,103 +1,95 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Control del Carro</title>
-<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carro autónomo | Grupo 6</title>
 <style>
-  :root { --bg:#111827; --card:#1f2937; --txt:#f3f4f6; --mut:#9ca3af; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--txt); padding:16px; max-width:520px; margin:auto; }
-  h1 { font-size:20px; margin:0 0 12px; }
-  .card { background:var(--card); border-radius:12px; padding:14px; margin-bottom:14px; }
-  .estado { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
-  .dot { width:12px; height:12px; border-radius:50%; background:#ef4444; }
-  .dot.on { background:#22c55e; }
-  .btns { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  button { padding:16px; font-size:18px; border:0; border-radius:10px; color:#fff; font-weight:600; }
-  #btnInicio { background:#16a34a; } #btnFin { background:#dc2626; }
-  label { display:flex; justify-content:space-between; align-items:center; margin:8px 0; }
-  select { font-size:16px; padding:8px; border-radius:8px; }
-  .conteos { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; text-align:center; }
-  .c { border-radius:10px; padding:12px 0; }
-  .c b { display:block; font-size:34px; }
-  .rojo { background:#b91c1c; } .verde { background:#15803d; } .azul { background:#1d4ed8; }
-  #error { display:none; background:#dc2626; padding:10px; border-radius:8px; margin-bottom:14px; }
-  small { color:var(--mut); }
+:root{color-scheme:dark;--bg:#0b1220;--panel:#141f30;--line:#29384d;--text:#eaf0f8;--muted:#a6b5c9;--green:#36d399;--red:#f87171;--blue:#60a5fa}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:22px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}h1{font-size:clamp(25px,4vw,36px);margin:4px 0}h2{font-size:17px;margin:0 0 14px}small,.muted{color:var(--muted)}.eyebrow{font-size:12px;letter-spacing:2px;color:var(--blue);font-weight:700}.pill{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:8px 13px;font-size:13px}.ok{color:var(--green)}.bad{color:var(--red)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}.wide{grid-column:1/-1}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{min-width:0}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{padding:12px;background:#0e1827;border-radius:10px}.metric strong{display:block;font-size:21px;margin-top:7px;overflow-wrap:anywhere}.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}.count{border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:10px;padding:12px;text-align:center}.count strong{display:block;font-size:30px;margin-top:5px}.sensors{display:flex;align-items:center;gap:8px;margin:12px 0}.sensor{flex:1;height:26px;border-radius:6px;background:#344155;border:1px solid #526178}.sensor.active{background:var(--green);border-color:var(--green)}.sensor.unknown{background:transparent;border-style:dashed}button,input,select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:11px 12px;background:#0e1827;color:var(--text)}button{cursor:pointer;font-weight:650;background:#223550}button:disabled{opacity:.42;cursor:not-allowed}button:not(:disabled):hover{filter:brightness(1.2)}.primary{background:#147653}.stop{background:#a42635;color:white}.startstop{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.startstop button{padding:19px;font-size:18px}.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.pad button{padding:13px 5px;font-size:14px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{display:flex;flex-direction:column;gap:6px;margin:8px 0;color:var(--muted)}label input,label select{width:100%}.action{margin-top:10px;width:100%}.banner{padding:12px 15px;margin:0 0 14px;background:#202b3c;border-radius:9px;border-left:3px solid var(--blue);overflow-wrap:anywhere}.banner.error{border-color:var(--red)}#pin{width:140px}footer{color:var(--muted);font-size:12px;margin:20px 0;line-height:1.5}@media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}.card{padding:14px}}
 </style>
 </head>
-<body>
-<h1>🚗 Control del Carro</h1>
-<div id="error"></div>
-
-<div class="card">
-  <div class="estado"><span class="dot" id="dot"></span><span id="txtEstado">Detenido</span></div>
-  <div class="btns">
-    <button id="btnInicio">Inicio</button>
-    <button id="btnFin">Fin</button>
-  </div>
-</div>
-
-<div class="card">
-  <b>Configuración</b> <small>(solo con el carro detenido)</small>
-  <label>Rojo <select id="rojo"></select></label>
-  <label>Verde <select id="verde"></select></label>
-  <label>Azul <select id="azul"></select></label>
-  <label>Bifurcación <select id="direccion">
-    <option value="izquierda">Izquierda</option>
-    <option value="derecha">Derecha</option>
-  </select></label>
-</div>
-
-<div class="card">
-  <b>Segmentos detectados</b>
-  <div class="conteos" style="margin-top:10px">
-    <div class="c rojo">Rojo<b id="n-rojo">0</b></div>
-    <div class="c verde">Verde<b id="n-verde">0</b></div>
-    <div class="c azul">Azul<b id="n-azul">0</b></div>
-  </div>
-</div>
-
+<body><main>
+<header><div><div class="eyebrow">MT-7003 / GRUPO 6</div><h1>Control del carro autónomo</h1><small>Raspberry Pi 5 · ESP32-S3 · I²C 0x42</small></div><div class="row"><span class="pill" id="red">Navegador desconectado</span><span class="pill" id="i2c">I²C sin datos</span></div></header>
+<div class="banner" id="aviso" role="status">Esperando conexión con el servidor.</div>
+<div class="banner error" id="error" role="alert" hidden></div>
+<div class="grid">
+<section class="card wide"><h2>Acceso al control</h2><div class="row"><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN de 6 dígitos" aria-label="PIN de control"><button id="autorizar" disabled>Autorizar</button><span id="permiso" class="muted">Solo monitoreo</span></div><p class="muted">El PIN se muestra en la terminal de la Raspberry. Mantén esta pestaña visible durante el movimiento.</p></section>
+<section class="card wide"><h2>Telemetría en tiempo real</h2><div class="metrics"><div class="metric"><small>Estado</small><strong id="estado">—</strong></div><div class="metric"><small>Batería</small><strong id="bateria">—</strong></div><div class="metric"><small>Velocidad</small><strong id="vel">—</strong></div><div class="metric"><small>Modo</small><strong id="modo">—</strong></div></div><div class="row" style="margin-top:14px;justify-content:space-between"><div>Color actual: <b id="color">—</b></div><div id="bif" class="muted">Bifurcación: —</div></div><div class="counts"><div class="count" style="--accent:#f87171">Rojo<strong id="n-rojo">—</strong></div><div class="count" style="--accent:#36d399">Verde<strong id="n-verde">—</strong></div><div class="count" style="--accent:#60a5fa">Azul<strong id="n-azul">—</strong></div></div><p class="muted">Sensores de línea · izquierda a derecha</p><div class="sensors"><small>IZQ</small><span class="sensor unknown" id="s0"></span><span class="sensor unknown" id="s1"></span><span class="sensor unknown" id="s2"></span><span class="sensor unknown" id="s3"></span><span class="sensor unknown" id="s4"></span><small>DER</small></div></section>
+<section class="card"><h2>Control de movimiento</h2><div class="startstop"><button id="inicio" class="primary" disabled>▶ INICIO</button><button id="fin" class="stop" disabled>■ FIN</button></div><small>INICIO activa el seguimiento de línea. El control manual requiere haber iniciado el carro.</small><div class="pad"><span></span><button data-dir="0" disabled>▲ Adelante</button><span></span><button data-dir="2" disabled>◀ Izquierda</button><button id="fin2" class="stop" disabled>■ FIN</button><button data-dir="3" disabled>Derecha ▶</button><button data-dir="4" disabled>↶ Girar izq.</button><button data-dir="1" disabled>▼ Atrás</button><button data-dir="5" disabled>Girar der. ↷</button></div><p class="muted">Los comandos manuales mantienen su dirección hasta otro comando o FIN. No son controles de pulsación sostenida.</p></section>
+<section class="card"><h2>Velocidad y ruta</h2><div class="row"><button id="baja" disabled>Baja</button><button id="alta" disabled>Alta</button></div><label>Ruta en la bifurcación<select id="ruta"><option value="izquierda">Izquierda</option><option value="derecha">Derecha</option></select></label><button id="enviarRuta" class="action" disabled>Enviar ruta</button><p class="muted" id="rutaEnviada">Ruta actual no consultable.</p></section>
+<section class="card"><h2>Asociación color → acción</h2><small>Configurar con el carro detenido. Una acción distinta por color.</small><label>Rojo<select id="rojo"></select></label><label>Verde<select id="verde"></select></label><label>Azul<select id="azul"></select></label><button id="configurar" class="action" disabled>Enviar configuración</button><p class="muted" id="configEnviada">Valores propuestos; asociación actual no consultable.</p></section>
+<section class="card"><h2>Control PD y compensación</h2><small>Ajustar con el carro detenido.</small><div class="fields"><label>Kp<input id="kp" type="number" min="0" max="255" step="1" value="15"></label><label>Kd<input id="kd" type="number" min="0" max="255" step="1" value="20"></label><label>Velocidad baja (%)<input id="vb" type="number" min="15" max="60" step="1" value="45"></label><label>Compensación (%)<input id="tr" type="number" min="-25" max="25" step="1" value="0"></label></div><button id="ajustar" class="action" disabled>Enviar ajustes</button><p class="muted" id="ajustesEnviados">Valores propuestos, no leídos del ESP32.</p></section>
+</div><footer>Red local de confianza únicamente. Mantén accesible el interruptor físico del carro. El botón FIN solicita la parada: verifica el estado DETENIDO. No es un sustituto de un paro físico.</footer>
+</main>
+<script src="/static/socket.io.min.js"></script>
 <script>
-const socket = io();
-const ACC = {frenar:"Frenar (10 s)", retroceder:"Retroceder (3 s)", velocidad:"Cambiar velocidad"};
-const colores = ["rojo","verde","azul"];
-colores.forEach(c => {
-  const s = document.getElementById(c);
-  for (const k in ACC) s.add(new Option(ACC[k], k));
-});
-
-function enviarConfig() {
-  const d = {direccion: document.getElementById("direccion").value};
-  colores.forEach(c => d[c] = document.getElementById(c).value);
-  socket.emit("configurar", d);
+'use strict';
+const $=id=>document.getElementById(id), colors=['rojo','verde','azul'];
+const actions={frenar:'Frenar (10 s)',retroceder:'Retroceder (3 s)',velocidad:'Cambiar velocidad'};
+colors.forEach((c,i)=>{Object.entries(actions).forEach(([k,v])=>$(c).add(new Option(v,k)));$(c).selectedIndex=i});
+let socket=null, own=false, data=null, received=0, lastBeat=0, generation=0, authBusy=false, beatBusy=false, commandBusy=false;
+function err(t){$('error').hidden=!t;$('error').textContent=t||''}
+function text(id,v){$(id).textContent=v??'—'}
+function connected(){return !!socket?.connected}
+function fresh(){return connected()&&data?.conectado===true&&performance.now()-received<650}
+function resetOwner(){generation++;own=false;authBusy=false;beatBusy=false;commandBusy=false;lastBeat=0}
+function refresh(){
+ const net=connected(), real=fresh(), valid=real&&!data.pendiente_fin, authorized=own&&net&&!document.hidden&&performance.now()-lastBeat<950;
+ const ready=valid&&authorized&&!commandBusy, stopped=real&&data.estado===0, moving=real&&data.estado!==0;
+ text('red',net?'Servidor conectado':'Servidor desconectado');$('red').className='pill '+(net?'ok':'bad');
+ text('i2c',real?'I²C conectado':'I²C sin datos recientes');$('i2c').className='pill '+(real?'ok':'bad');
+ text('permiso',authorized?'Control autorizado':data?.control_ocupado?'Control ocupado / sin autorización local':'Solo monitoreo');
+ $('autorizar').disabled=!net||own||authBusy||document.hidden;
+ $('inicio').disabled=!(ready&&stopped);$('fin').disabled=$('fin2').disabled=!net;
+ for(const el of document.querySelectorAll('[data-dir]'))el.disabled=!(ready&&moving);
+ for(const id of ['baja','alta','enviarRuta'])$(id).disabled=!ready;
+ for(const id of ['configurar','ajustar'])$(id).disabled=!(ready&&stopped);
+ text('estado',real?data.estado_texto:'SIN DATOS');$('estado').className=real&&stopped?'ok':'';
+ text('bateria',real&&Number.isFinite(data.bateria)?data.bateria.toFixed(1)+' V':'—');$('bateria').className=real&&data.bateria<9.6?'bad':'';
+ text('vel',real?(data.vel_alta?'ALTA':'BAJA'):'—');text('modo',real?(data.manual?'MANUAL':'LÍNEA'):'—');
+ text('color',real?data.color:'—');$('color').style.color=real?({ROJO:'#f87171',VERDE:'#36d399',AZUL:'#60a5fa'}[data.color]||'') : '';
+ text('bif',real?'Bifurcación: '+(data.bifurcacion?'DETECTADA':'No'):'Bifurcación: —');
+ for(const c of colors)text('n-'+c,real?data.conteo?.[c]:'—');
+ for(let i=0;i<5;i++)$('s'+i).className='sensor '+(!real?'unknown':data.sensores?.[i]?'active':'');
+ text('aviso',!net?'Sin conexión con el servidor.':!real?(data?.aviso||'Sin telemetría reciente.'):data.error_texto||data.aviso||(authorized?'Control autorizado; telemetría activa.':'Telemetría activa; autoriza el control.'));
+ text('rutaEnviada',data?.direccion?'Última ruta enviada: '+data.direccion+' (sin lectura de confirmación).':'Ruta actual no consultable.');
+ text('configEnviada',data?.config?'Último envío: '+colors.map(c=>c+': '+(actions[data.config[c]]||'—')).join(' · '):'Valores propuestos; asociación actual no consultable.');
+ text('ajustesEnviados',data?.ajustes?`Último envío: Kp ${data.ajustes.kp}, Kd ${data.ajustes.kd}, baja ${data.ajustes.vb} %, comp. ${data.ajustes.tr} %.`:'Valores propuestos, no leídos del ESP32.');
 }
-[...colores, "direccion"].forEach(id =>
-  document.getElementById(id).addEventListener("change", enviarConfig));
-
-document.getElementById("btnInicio").onclick = () => socket.emit("inicio");
-document.getElementById("btnFin").onclick = () => socket.emit("fin");
-
-socket.on("estado", e => {
-  document.getElementById("dot").classList.toggle("on", e.moviendo);
-  document.getElementById("txtEstado").textContent = e.moviendo ? "En movimiento" : "Detenido";
-  colores.forEach(c => document.getElementById(c).value = e.config[c]);
-  document.getElementById("direccion").value = e.direccion;
-  actualizarConteo(e.conteo);
-});
-socket.on("conteo", actualizarConteo);
-
-function actualizarConteo(n) {
-  colores.forEach(c => document.getElementById("n-" + c).textContent = n[c]);
+function stop(){if(connected())socket.volatile.emit('fin');refresh()}
+function send(event,payload){
+ if(!connected()||!own||document.hidden||!fresh()||data.pendiente_fin||commandBusy||performance.now()-lastBeat>=950)return;
+ const g=generation;commandBusy=true;refresh();err('');
+ socket.timeout(900).volatile.emit(event,payload,(failure,res)=>{if(g!==generation)return;commandBusy=false;if(failure||!res?.ok){err(res?.error||'Comando sin confirmación de recepción. Se solicita FIN.');if(failure){stop();resetOwner()}}refresh()});
 }
-
-let t;
-socket.on("error_msg", m => {
-  const el = document.getElementById("error");
-  el.textContent = "⚠️ " + m; el.style.display = "block";
-  clearTimeout(t); t = setTimeout(() => el.style.display = "none", 4000);
-});
-</script>
-</body>
-</html>
+if(typeof io!=='function'){err('Falta la biblioteca local Socket.IO. Comprueba /static/socket.io.min.js.');refresh()}
+else{
+ socket=io({autoConnect:false});
+ socket.on('connect',()=>{resetOwner();data=null;received=0;err('');refresh()});
+ socket.on('disconnect',()=>{resetOwner();data=null;received=0;err('Conexión perdida. No se puede confirmar la parada desde el navegador.');refresh()});
+ socket.on('connect_error',()=>{resetOwner();refresh()});
+ socket.on('estado',s=>{data=s;received=performance.now();refresh()});
+ socket.on('error_msg',err);
+ $('autorizar').onclick=()=>{
+  if(!connected()||document.hidden||authBusy)return;
+  const pin=$('pin').value;if(!/^\d{6}$/.test(pin)){err('Introduce el PIN de seis dígitos.');return}
+  authBusy=true;const g=generation;refresh();
+  socket.timeout(900).volatile.emit('autorizar',{pin},(failure,res)=>{if(g!==generation)return;authBusy=false;if(!failure&&res?.ok&&!document.hidden){own=true;lastBeat=performance.now();$('pin').value='';err('')}else{resetOwner();err(res?.error||'No se pudo autorizar el control.')}refresh()});
+ };
+ setInterval(()=>{
+  if(own&&connected()&&!document.hidden){
+   if(performance.now()-lastBeat>=950){stop();resetOwner();err('Latido sin respuesta. Se solicita FIN. Vuelve a autorizar.')}
+   else if(!beatBusy){beatBusy=true;const g=generation;socket.timeout(500).volatile.emit('latido',{},(failure,res)=>{if(g!==generation)return;beatBusy=false;if(failure||!res?.ok){stop();resetOwner();err('Control perdido; parada solicitada.')}else lastBeat=performance.now();refresh()})}
+  }refresh();
+ },250);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&(own||authBusy)){stop();resetOwner()}refresh()});
+ window.addEventListener('pagehide',()=>{if(own||authBusy){stop();resetOwner()}});
+ $('inicio').onclick=()=>send('inicio',{});$('fin').onclick=$('fin2').onclick=stop;
+ $('baja').onclick=()=>send('velocidad',{alta:false});$('alta').onclick=()=>send('velocidad',{alta:true});
+ $('enviarRuta').onclick=()=>send('ruta',{direccion:$('ruta').value});
+ document.querySelectorAll('[data-dir]').forEach(el=>el.onclick=()=>send('mover',{direccion:Number(el.dataset.dir)}));
+ $('configurar').onclick=()=>{const c=Object.fromEntries(colors.map(k=>[k,$(k).value]));if(new Set(Object.values(c)).size!==3){err('Cada color debe tener una acción diferente.');return}send('configurar',c)};
+ $('ajustar').onclick=()=>{const keys=['kp','kd','vb','tr'];if(keys.some(k=>!$(k).value.trim()||!$(k).checkValidity())){err('Revisa los rangos de los ajustes.');return}send('ajustar',Object.fromEntries(keys.map(k=>[k,Number($(k).value)])))};
+ socket.connect();refresh();
+}
+</script></body></html>
